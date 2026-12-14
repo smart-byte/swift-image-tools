@@ -5,7 +5,7 @@
 [![macOS](https://img.shields.io/badge/macOS-10.15%2B-blue?logo=apple&logoColor=white)](https://www.apple.com/macos/)
 [![Swift](https://img.shields.io/badge/Swift-5.10%2B-orange?logo=swift&logoColor=white)](https://swift.org)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.2.0-lightgrey)](https://github.com/smart-byte/swift-image-tools/releases)
+[![Version](https://img.shields.io/badge/Version-0.3.1-lightgrey)](https://github.com/smart-byte/swift-image-tools/releases)
 
 </div>
 
@@ -25,7 +25,9 @@ thumbnail per size bucket instead of one per pixel-perfect request.
   size-threshold rounding (`32 / 64 / 128 / 256 / 512 / 1024` pt). A
   request for `200pt` resolves to the same cache slot as a request for
   `220pt` (both round up to `256pt`), so a fluid zoom slider doesn't
-  trigger a fresh generation per pixel.
+  trigger a fresh generation per pixel. Concurrent requests for the same
+  file and bucket share one Quick Look operation, including preloads. A
+  failed request completes all waiters and can be retried immediately.
 - API choice: `async/await`, completion-handler, and `Combine`
   publisher flavours of the same lookup, plus a synchronous
   cache-only `cachedImage(for:maxDimension:)` for hot-path renders
@@ -53,7 +55,7 @@ Add to your `Package.swift`:
 dependencies: [
     .package(
         url: "https://github.com/smart-byte/swift-image-tools.git",
-        from: "0.1.0"
+        from: "0.3.1"
     )
 ]
 ```

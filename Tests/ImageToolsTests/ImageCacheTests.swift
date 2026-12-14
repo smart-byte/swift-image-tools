@@ -99,4 +99,44 @@ struct ImageCacheTests {
         #expect(cgImage.alphaInfo == .premultipliedFirst)
         #expect(ImageCache.cost(of: image) == cgImage.width * cgImage.height * 4)
     }
+
+    @Test func preloadAndVisibleRequestsShareOneGenerationPerBucket() {
+        let url = URL(fileURLWithPath: "/tmp/example.png")
+        var requests: [(CGSize, ImageCache.Completion)] = []
+        let cache = ImageCache { _, size, completion in requests.append((size, completion)) }
+        let image = NSImage(size: CGSize(width: 128, height: 128))
+        var results: [NSImage?] = []
+        cache.preloadThumbnails(for: url)
+        for dimension in 65 ... 128 {
+            cache.thumbnail(for: url, maxDimension: CGFloat(dimension)) { results.append($0) }
+        }
+        #expect(requests.count == 6)
+        #expect(results.isEmpty)
+        for (size, callback) in requests {
+            callback(size.width == 128 ? image : nil)
+        }
+        #expect(results.count == 64)
+        #expect(results.allSatisfy { $0 === image })
+        #expect(cache.cachedImage(for: url, maxDimension: 65) === image)
+    }
+
+    @Test func failureWakesAllWaitersAndPermitsAnImmediateRetry() throws {
+        let url = URL(fileURLWithPath: "/tmp/failure.png")
+        var requests: [ImageCache.Completion] = []
+        let cache = ImageCache { _, _, completion in requests.append(completion) }
+        var failures = 0
+        var retried: NSImage?
+        cache.image(for: url, maxDimension: 100) { image in
+            if image == nil { failures += 1 }
+            cache.image(for: url, maxDimension: 100) { retried = $0 }
+        }
+        cache.image(for: url, maxDimension: 100) { if $0 == nil { failures += 1 } }
+        try #require(requests.count == 1)
+        requests.removeFirst()(nil)
+        #expect(failures == 2)
+        try #require(requests.count == 1)
+        let image = NSImage(size: CGSize(width: 128, height: 128))
+        requests.removeFirst()(image)
+        #expect(retried === image)
+    }
 }

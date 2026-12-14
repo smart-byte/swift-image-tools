@@ -5,6 +5,12 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-14
+
+### Changed
+
+- Visible thumbnail requests and preloads for the same URL and size bucket share one in-flight generation. All callers receive the result, including failures. A completion can immediately retry a failed request.
+
 ## [0.2.0] - 2026-05-07
 
 ### Added
